@@ -172,10 +172,42 @@ Findings (original detector):
 - Low-altitude center error is larger because those targets are found on
   downscaled copies; it is still about 1% of the board width.
 
+## Real footage: 2026-11-21 fly day (no target present)
+
+- Four QGroundControl recordings of the ZR10 video downlink (`.mkv`,
+  1280×720), with QGC telemetry subtitles (`.ass`) giving altitude relative to
+  takeoff once per second. The green X was not on the field; number markers
+  were. The footage is not stored in the repo.
+- The video headers say 30 fps, but the files decode at 25 fps, so frame
+  times come from each frame's own timestamp.
+- One frame per second, skipping frames below 5 m and frames outside the
+  telemetry: 271 frames from 4 flights, 5–45 m altitude.
+
+```bash
+python green_x/extract_video_frames.py --videos <flyday>/raw/*.mkv \
+    --out <flyday>/frames_1fps --every-s 1.0 --min-alt-m 5
+python green_x/evaluate.py --dataset <flyday>/frames_1fps --out <results.csv>
+```
+
+| Classical detector (multiscale, green dominance fix) | False positives | Mean time |
+|---|---|---|
+| Green verification on | 2/271 (0.7%) | 23.6 ms |
+| Off (geometry only) | 152/271 (56.1%) | 18.7 ms |
+
+- Remaining false positives: `2026-11-21_13.51.24` at 36 s (9.4 m) is a
+  number marker (white square split into dark and white triangles along both
+  diagonals); `2026-11-21_13.58.34` at 126 s (26.8 m) is a bright concrete
+  patch at the image edge with green moss along the cracks around it.
+- The field also has a painted white "+" and number markers in most frames;
+  apart from the two frames above, all were rejected.
+- Real recall and center error are still unmeasured: there is no footage of
+  the real target yet.
+
 ## Known limitations and follow-ups
 
-- Synthetic data only; flat-colored ground with no texture. Real-image results
-  are on hold.
+- Real footage so far contains no target: real false positives are measured
+  (one fly day, 271 frames), but real recall and center error are not.
+  Synthetic ground is flat-colored with no texture.
 - 13 non-green X boards still pass verification (orange 7, red 3, blue 3);
   black never does. Working hypothesis: JPEG compression leaves faint greenish
   fringes beside saturated strokes. Likely fix: check the color of the stroke
